@@ -247,3 +247,59 @@ func TestBoostLiveDatabase(t *testing.T) {
 		}
 	}
 }
+
+// TestBoostNoWear rejoue combat, glissement du frein, capture et touche sur leurre
+// souple : à 0, aucune durabilité ne doit bouger, moulinet et leurre compris.
+func TestBoostNoWear(t *testing.T) {
+	plain, boosted, rates := boostedServers(t)
+	if *rates.Wear.Fight != 0 || *rates.Wear.Catch != 0 {
+		t.Skip("l'usure n'est pas coupée dans custom_rates.json")
+	}
+	ctx := context.Background()
+	run := func(s *Server) (slip, stress, lure float64) {
+		w := fightReelWear{valid: true, dragKg: 5, pullKg: 20, oilWear: 1, oilMatch: 1}
+		_, slip, _, slipSecs := s.fightReelTickWear(w, 5)
+		if slipSecs != 5 {
+			t.Errorf("le frein doit toujours glisser : %g s", slipSecs)
+		}
+		for cat := range reelStressRateTunables {
+			stress += s.reelStressRateFor(cat)
+		}
+		stress += s.leaderStressWearPerSec()
+
+		rod := baitTestRod(t, s)
+		_, child := baitTestMount(t, s, rod, "softplastic_2627", 3, 350)
+		before, _ := s.DB.GetItemByGUID(ctx, child)
+		if _, err := s.consumeBaitEvent(ctx, 1000001, rod, "touche", []string{child}, false); err != nil {
+			t.Fatal(err)
+		}
+		after, _ := s.DB.GetItemByGUID(ctx, child)
+		lure = before.Durability - after.Durability
+
+		rows, err := s.prepareCatchWear(ctx, 1000001, rod)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if (len(rows) > 0) != (s == plain) {
+			t.Errorf("capture : %d pièces usées", len(rows))
+		}
+		return
+	}
+	a, b, c := run(plain)
+	if a <= 0 || b <= 0 || c <= 0 {
+		t.Fatalf("usure d'origine attendue, obtenu %g %g %g", a, b, c)
+	}
+	if a, b, c := run(boosted); a != 0 || b != 0 || c != 0 {
+		t.Errorf("usure restante : frein %g, pièces %g, leurre souple %g", a, b, c)
+	}
+}
+
+// Le gain de compétence boosté vaut aussi pour la fabrication (grade 0).
+func TestBoostSkillGain(t *testing.T) {
+	plain, boosted, rates := boostedServers(t)
+	for grade := int64(0); grade <= 4; grade++ {
+		before := plain.skillProficiencyGainForGradeRoll(2, grade, 0, 0, 0)
+		after := boosted.skillProficiencyGainForGradeRoll(2, grade, 0, 0, 0)
+		ratio(t, "gain de compétence", before, after, *rates.Progress.Skills, 1e-9)
+	}
+}

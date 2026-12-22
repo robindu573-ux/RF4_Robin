@@ -19,6 +19,7 @@ import (
 	"math"
 	"time"
 
+	"rf4server/internal/boost"
 	"rf4server/internal/proto"
 	"rf4server/internal/store"
 )
@@ -305,6 +306,10 @@ func (s *Server) fightReelTickWear(w fightReelWear, tick float64) (ticks int, sl
 	stressSecs = tick
 	if w.dragKg <= 0 || w.pullKg <= w.dragKg*s.reelSlipDeadbandRatio()+1e-9 {
 		return 0, 0, stressSecs, 0
+	}
+	// Usure au combat à 0 : reel_slip_wear refuse 0 et reprendrait sa valeur d'origine.
+	if s.boostScaleOrZero(boost.FightWearKey) == 0 {
+		return 1, 0, stressSecs, tick
 	}
 	// 摩擦片按真实出线秒数磨，不按 14/8 报文条数磨。鱼力超出泄力只决定是否打滑。
 	match := w.oilMatch

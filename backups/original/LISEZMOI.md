@@ -1,6 +1,6 @@
 # Fichiers d'origine
 
-Copies exactes, prises avant toute modification, des six fichiers changés dans `serveur/`.
+Copies exactes, prises avant toute modification, des fichiers changés dans `serveur/`.
 
 - Source : https://github.com/OpenFisherCommunity/rf4_server_simulator (licence MIT)
 - Commit : `e1814dcafac156b2c793fd5f10a330f7203aaf52`
@@ -10,6 +10,8 @@ Copies exactes, prises avant toute modification, des six fichiers changés dans 
 | `internal/gameserver/econ_market.go` | prix du marché et coût des réparations multipliés |
 | `internal/gameserver/cafe_pricing.go` | primes du café multipliées |
 | `internal/gameserver/catch_settlement.go`, `progress_ops.go` | usure par capture multipliée |
+| `internal/gameserver/reel_fight_wear.go`, `bait_consumption.go` | usure du frein et des leurres souples |
+| `internal/gameserver/skills_ops.go`, `baitdig.go` | gain de compétence en fabrication et en récolte |
 | `internal/config/netguard.go` | filtre des connexions selon le mode réseau |
 | `config.example.yaml` | inchangé, gardé comme référence |
 

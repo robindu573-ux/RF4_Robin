@@ -12,6 +12,7 @@ import (
 	"math/rand"
 	"strings"
 
+	"rf4server/internal/boost"
 	"rf4server/internal/proto"
 	"rf4server/internal/store"
 	"rf4server/internal/wiregen"
@@ -319,7 +320,7 @@ func (s *Server) tryBaitDig(ctx *Ctx) ([]byte, bool) {
 			grant = hit
 		}
 		if grant {
-			masteryStep := math.Min(baitMasteryStep, baitMasteryCap-mastery)
+			masteryStep := math.Min(baitMasteryStep*s.boostScaleOrZero(boost.SkillKey), baitMasteryCap-mastery)
 			after = math.Min(baitMasteryCap, math.Round((mastery+masteryStep)*10)/10)
 			if err := s.DB.AddSkillPoints(cctx, ctx.Sess.Userid, captureBaitSkillID, masteryStep); err != nil {
 				ctx.Log.Warn("捕获鱼饵熟练度写入失败", "err", err)

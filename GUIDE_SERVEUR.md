@@ -48,6 +48,8 @@ Le reste se tape dans un terminal ouvert dans le dossier (sous Linux, `./rf4.sh`
 
 **Sauvegardes.** Elles vont dans `backups/joueurs/`, même serveur allumé, et chaque fichier est relu pour vérifier qu'il est sain. Rien n'est supprimé automatiquement : comptez environ 40 Mo par sauvegarde. Avant une restauration, la base en place est mise de côté dans `backups/avant-restauration/`.
 
+**Mettre à jour.** `stop`, copiez la nouvelle version par-dessus l'ancienne en gardant `local/`, puis `rf4 compiler`, `apply-rates` et `start`. Vos joueurs sont conservés.
+
 **Changer de PC.** Copiez aussi le dossier `local/`, sans `local/bin` ni `local/go`. Il contient vos comptes, vos mots de passe et les clés du serveur : ne le partagez pas. Git l'ignore, tout comme vos sauvegardes : **GitHub ne contient donc aucune copie de vos joueurs.**
 
 ## 3. Console d'administration
@@ -82,21 +84,21 @@ Tout se règle dans **`custom_rates.json`**. Modifiez, enregistrez, lancez `appl
 | `amorcage_surdosage_portions` : trop d'amorce au-delà de | 15 | **25** |
 | **Taille des poissons** | | |
 | `petits_pct` | 3 % | **2 %** |
-| `qualifies_pct` | 87,5 % | **82 %** |
-| `trophees_pct` | 9 % | **15 %** |
-| `super_trophees_pct` | 0,5 % | **1 %** |
+| `qualifies_pct` | 87,5 % | **88 %** |
+| `trophees_pct` : trophées | 9 % (1 sur 11) | **6,67 % (1 sur 15)** |
+| `super_trophees_pct` : trophées rares | 0,5 % (1 sur 200) | **3,33 % (1 sur 30)** |
 | `poids_x` : poids des poissons | × 1 | × 1 |
 | **Économie** | | |
 | `prix_marche_x` : vente au marché | × 1 | **× 4** |
 | `primes_cafe_x` : commandes du café | × 1 | **× 4** |
 | `cout_reparation_x` : réparations et pièces d'atelier | × 1 | **× 0,7** |
 | **Progression** | | |
-| `xp_joueur_x` | × 1 | **× 3** |
+| `xp_joueur_x` | × 1 | **× 2** |
 | `xp_poisson_relache_ratio` : part d'XP d'un poisson relâché | 0,5 | 0,5 |
-| `gain_competences_x` | × 1 | **× 2** |
+| `gain_competences_x` : pêche, fabrication, récolte d'appâts | × 1 | **× 10** |
 | **Usure** | | |
-| `combat_x` : moulinet, anneaux, blank, bas de ligne | × 1 | **× 0,7** |
-| `par_capture_x` : canne, flotteur, leurre, autres pièces | × 1 | **× 0,7** |
+| `combat_x` : moulinet, frein, anneaux, blank, bas de ligne | × 1 | **0 (aucune)** |
+| `par_capture_x` : canne, flotteur, leurres, autres pièces | × 1 | **0 (aucune)** |
 
 **Mesuré sur le serveur**, avec ces valeurs :
 
@@ -107,7 +109,7 @@ Tout se règle dans **`custom_rates.json`**. Modifiez, enregistrez, lancez `appl
 | Vente d'une brème de 6 kg au premier lac | 54,13 | **216,52** |
 | Les 10 commandes du café du premier lac | 492,21 | **1 968,84** |
 | Réparation d'un moulinet usé à 50 % | 1,65 | **1,15** |
-| XP d'une brème trophée de 6 kg | 9 080 | **27 240** |
+| XP d'une brème trophée de 6 kg | 9 080 | **18 160** |
 
 L'attente mesurée ne compte ni la météo, ni l'hameçon, ni vos compétences, qui la modifient en jeu.
 
@@ -115,7 +117,8 @@ Bon à savoir :
 
 - Les quatre pourcentages de taille doivent faire 100.
 - L'abonnement premium et le « happy hour » du jeu (60 minutes par jour) s'ajoutent à l'XP boostée.
-- La casse (fil, hameçon) n'est pas réduite.
+- L'usure est coupée, **pas la casse** : une charge trop forte peut encore rompre le fil ou casser la canne ou le moulinet. Les appâts naturels et l'amorce se consomment toujours.
+- Le matériel déjà usé le reste : réparez-le une dernière fois à l'atelier.
 - Un réglage changé dans la console est remplacé au prochain `apply-rates`. Un délai réglé pour un plan d'eau précis prime sur le fichier ; `rf4 taux` le signale.
 - Une prime de café saisie à la main dans la console est payée telle quelle, sans multiplicateur.
 

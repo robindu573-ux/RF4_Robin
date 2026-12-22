@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"rf4server/internal/boost"
 	"rf4server/internal/store"
 )
 
@@ -673,6 +674,8 @@ func (s *Server) consumeBaitEvent(ctx context.Context, uid int64, rod, event str
 	if s.DB == nil || rod == "" || event == "" {
 		return out, nil
 	}
+	// Lu avant la transaction : la base n'a qu'une seule connexion.
+	wearScale := s.boostScaleOrZero(boost.CatchWearKey)
 	kind := "bait_bite"
 	if cast {
 		kind = "bait_cast"
@@ -742,6 +745,7 @@ func (s *Server) consumeBaitEvent(ctx context.Context, uid int64, rod, event str
 			return out, err
 		}
 		consumed, wear := baitUseRule(def, cast)
+		wear *= wearScale
 		if !consumed {
 			if wear == 0 {
 				continue

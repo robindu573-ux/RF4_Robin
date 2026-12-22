@@ -30,6 +30,8 @@ const (
 	CafeKey      = "boost_cafe_scale"
 	RepairKey    = "boost_repair_cost_scale"
 	CatchWearKey = "boost_catch_wear_scale"
+	FightWearKey = "boost_fight_wear_scale" // 0 coupe aussi l'usure du frein
+	SkillKey     = "boost_skill_scale"      // fabrication et récolte d'appâts
 )
 
 // Rates est le contenu de custom_rates.json. Les champs sont des pointeurs pour
@@ -173,8 +175,8 @@ func (r *Rates) validate() error {
 	check("progression.xp_joueur_x", r.Progress.XP, 0.1, 50)
 	check("progression.xp_poisson_relache_ratio", r.Progress.Release, 0, 1)
 	check("progression.gain_competences_x", r.Progress.Skills, 0, 20)
-	check("usure.combat_x", r.Wear.Fight, 0.01, 10)
-	check("usure.par_capture_x", r.Wear.Catch, 0.01, 10)
+	check("usure.combat_x", r.Wear.Fight, 0, 10)
+	check("usure.par_capture_x", r.Wear.Catch, 0, 10)
 	return errors.Join(errs...)
 }
 
@@ -212,7 +214,9 @@ func (r *Rates) Tunables() []Tunable {
 		{"xp_gain", "XP du joueur (×)", 1, *r.Progress.XP},
 		{"release_xp_ratio", "Part d'XP d'un poisson relâché", 0.5, *r.Progress.Release},
 
-		{CatchWearKey, "Usure par capture (×)", 1, *r.Wear.Catch},
+		{SkillKey, "Gain de compétence, fabrication et récolte (×)", 1, *r.Progress.Skills},
+		{CatchWearKey, "Usure par capture et par touche (×)", 1, *r.Wear.Catch},
+		{FightWearKey, "Usure au combat (×)", 1, *r.Wear.Fight},
 	}
 	for grade, name := range []string{"petit", "qualifié", "trophée", "super trophée"} {
 		out = append(out, Tunable{fmt.Sprintf("skill_grade_mult_%d", grade+1),

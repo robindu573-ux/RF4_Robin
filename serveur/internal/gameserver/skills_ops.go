@@ -12,6 +12,7 @@ import (
 	"math/rand"
 	"strconv"
 
+	"rf4server/internal/boost"
 	"rf4server/internal/proto"
 )
 
@@ -151,8 +152,11 @@ func (s *Server) skillProficiencyGainForRoll(cat int64, current, gainRoll, amoun
 // 倍数最终会被 QuantizeSkillPoints 四舍五入到 0.1 格，倍数的乘积应落在 0.1 的
 // 整数倍上，否则 0.15 这类中间值会被进位成 0.2，与配置不符。
 func (s *Server) skillGradeGainMultiplier(grade int64) float64 {
-	if s == nil || grade <= 0 {
+	if s == nil {
 		return 1
+	}
+	if grade <= 0 { // fabrication
+		return s.boostScaleOrZero(boost.SkillKey)
 	}
 	mult := s.tunableF(fmt.Sprintf("skill_grade_mult_%d", grade), 1)
 	if math.IsNaN(mult) || math.IsInf(mult, 0) || mult < 0 {

@@ -19,9 +19,9 @@
 
   "taille_des_poissons": {
     "petits_pct": 2,
-    "qualifies_pct": 82,
-    "trophees_pct": 15,
-    "super_trophees_pct": 1,
+    "qualifies_pct": 88,
+    "trophees_pct": 6.67,
+    "super_trophees_pct": 3.33,
     "poids_x": 1
   },
 
@@ -32,13 +32,13 @@
   },
 
   "progression": {
-    "xp_joueur_x": 3,
+    "xp_joueur_x": 2,
     "xp_poisson_relache_ratio": 0.5,
-    "gain_competences_x": 2
+    "gain_competences_x": 10
   },
 
   "usure": {
-    "combat_x": 0.7,
-    "par_capture_x": 0.7
+    "combat_x": 0,
+    "par_capture_x": 0
   }
 }

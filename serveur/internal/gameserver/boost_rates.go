@@ -48,7 +48,16 @@ func boostedMarketPrice(e *store.KeepnetEntry, now float64, mapKey string, scale
 
 // catchWear est la perte de durabilité d'une pièce à chaque capture.
 func (s *Server) catchWear(key string) float64 {
-	return wearPerCatch[key] * s.boostScale(boost.CatchWearKey)
+	return wearPerCatch[key] * s.boostScaleOrZero(boost.CatchWearKey)
+}
+
+// boostScaleOrZero accepte aussi 0, qui coupe complètement l'effet.
+func (s *Server) boostScaleOrZero(key string) float64 {
+	v := s.tunableF(key, 1)
+	if v == 0 {
+		return 0
+	}
+	return boostScaleOr1(v)
 }
 
 // cafeBoostVersionStep sépare les commandes créées sous des multiplicateurs

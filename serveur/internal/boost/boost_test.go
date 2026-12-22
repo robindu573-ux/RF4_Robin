@@ -36,7 +36,7 @@ func TestParseRejectsMistakes(t *testing.T) {
 		"texte":               {`"prix_marche_x": 4`, `"prix_marche_x": "4"`, "type inattendu"},
 		"oubli":               {`"prix_marche_x": 4,`, ``, "economie.prix_marche_x est absent"},
 		"hors limites":        {`"prix_marche_x": 4`, `"prix_marche_x": 4000`, "attendu entre"},
-		"total des tailles":   {`"trophees_pct": 15`, `"trophees_pct": 20`, "il faut 100"},
+		"total des tailles":   {`"trophees_pct": 6.67`, `"trophees_pct": 20`, "il faut 100"},
 		"rayons décroissants": {`[6, 10, 14]`, `[14, 10, 6]`, "croissantes"},
 	} {
 		if !strings.Contains(good, c.old) {
