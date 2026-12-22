@@ -29,6 +29,7 @@ La fenêtre peut être fermée : le serveur continue jusqu'à `stop.cmd`.
 | Action | Windows | Linux / macOS |
 |---|---|---|
 | Démarrer | `start.cmd` | `./start.sh` |
+| **Jouer sur ce PC** | `jouer.cmd` | — |
 | Arrêter proprement | `stop.cmd` | `./stop.sh` |
 | Sauvegarder les joueurs | `backup.cmd` | `./backup.sh` |
 | Appliquer les taux | `apply-rates.cmd` | `./apply-rates.sh` |
@@ -48,7 +49,7 @@ Le reste se tape dans un terminal ouvert dans le dossier (sous Linux, `./rf4.sh`
 
 **Sauvegardes.** Elles vont dans `backups/joueurs/`, même serveur allumé, et chaque fichier est relu pour vérifier qu'il est sain. Rien n'est supprimé automatiquement : comptez environ 40 Mo par sauvegarde. Avant une restauration, la base en place est mise de côté dans `backups/avant-restauration/`.
 
-**Mettre à jour.** `stop`, copiez la nouvelle version par-dessus l'ancienne en gardant `local/`, puis `rf4 compiler`, `apply-rates` et `start`. Vos joueurs sont conservés.
+**Mettre à jour.** Copiez la nouvelle version par-dessus l'ancienne, en gardant `local/`, puis lancez `start` ou `jouer` : le serveur s'arrête, se recompile et redémarre. Lancez ensuite `apply-rates` si les taux ont changé. Vos joueurs sont conservés. (Linux : `./stop.sh`, `./rf4.sh compiler`, `./start.sh`.)
 
 **Changer de PC.** Copiez aussi le dossier `local/`, sans `local/bin` ni `local/go`. Il contient vos comptes, vos mots de passe et les clés du serveur : ne le partagez pas. Git l'ignore, tout comme vos sauvegardes : **GitHub ne contient donc aucune copie de vos joueurs.**
 
@@ -124,7 +125,7 @@ Bon à savoir :
 
 ## 5. Connecter votre copie isolée du jeu
 
-> Cette partie vient de la lecture du code et de la documentation de RF4 Hub. **Je n'avais pas le jeu : elle n'a pas été essayée avec un vrai client.**
+> `jouer.cmd` a été essayé avec le vrai composant de RF4 Hub v0.4.7 et un faux jeu, sous Wine. **Il n'a pas été essayé avec le vrai jeu.**
 
 ### Ce qu'il faut
 
@@ -139,22 +140,21 @@ Bon à savoir :
 1. Fermez RF4, puis Steam.
 2. Tapez `%APPDATA%` dans l'Explorateur et copiez le dossier `RussianFishingLLC` ailleurs. Il contient votre session officielle.
 3. Dans RF4 Hub, ne choisissez **jamais** le dossier `steamapps\common\RussianFishing4`.
-4. Laissez la région du jeu sur **CN**. Avec cette région, la session locale est écrite dans `RussianFishing4CN`. Avec toute autre région, FR comprise, elle remplacerait celle de `RussianFishing4Steam`.
+4. `jouer.cmd` protège votre session officielle tout seul. Si vous passez par RF4 Hub (cas de vos amis), une région autre que CN remplace celle de `RussianFishing4Steam` : d'où la sauvegarde de l'étape 2.
 5. Ne tapez jamais votre mot de passe Steam ou RF4 officiel : seul le compte de `local/IDENTIFIANTS.txt` sert ici.
 
 Pendant la partie, RF4 Hub redirige `api.rf4game.ru` et `api.rf4game.com` vers votre serveur (fichier `hosts` de Windows) et ajoute un certificat pour votre compte Windows. Il les retire ensuite. **Ne lancez pas le RF4 officiel en même temps.**
 
-### Se connecter
+### Se connecter depuis le PC du serveur
 
-1. Lancez `start.cmd`.
-2. Tapez `.\rf4.cmd invitation` et copiez la ligne `ADRESSE:443|CLÉ`. RF4 Hub refuse `127.0.0.1` à cet endroit : l'adresse affichée est celle de votre PC, et le mode `solo` l'accepte depuis ce PC seulement.
-3. Dans RF4 Hub, cliquez sur **« Rejoindre un ami »** et collez la ligne.
-4. Choisissez `rf4_x64.exe` **dans la copie**.
-5. Connectez-vous avec le compte `pecheur`.
+1. Posez côte à côte le dossier du serveur, la copie du jeu et le dossier de RF4 Hub (v0.4.7).
+2. Fermez Steam et RF4 Hub.
+3. Double-cliquez sur **`jouer.cmd`**. Il démarre le serveur si besoin, trouve le jeu et RF4 Hub, puis connecte le compte `pecheur`.
+4. Acceptez les demandes de Windows, et laissez la fenêtre ouverte pendant la partie.
 
-« Ajouter ce salon » garde le serveur dans vos favoris. Si l'adresse de votre PC change, refaites l'étape 2.
+**N'utilisez pas « Rejoindre un ami » sur ce PC** : RF4 Hub répond « Fermez d'abord l'environnement ou le jeu en cours » dès que le serveur tourne sur la même machine. `jouer.cmd` passe directement par le composant de connexion de RF4 Hub. Vos amis, eux, utilisent bien « Rejoindre un ami ». N'utilisez pas non plus « Jouer en solo » ni « Télécharger et jouer » : ils lancent un autre serveur, sans vos taux.
 
-N'utilisez pas « Jouer en solo » dans RF4 Hub : il installerait son propre serveur, sans vos taux, sur les mêmes ports.
+Le jeu démarre avec la région **FR**. Elle partage son fichier de session avec la version Steam : `jouer.cmd` le met de côté et le remet en fermant le jeu (ou au prochain `jouer.cmd` ou `stop.cmd` si la fenêtre a été fermée trop tôt). Pour changer la région ou les dossiers, modifiez `local/jouer.json`. Pour un autre compte : `.\rf4.cmd jouer NOM`.
 
 ### Après la partie
 

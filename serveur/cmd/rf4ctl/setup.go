@@ -398,6 +398,7 @@ func invitation(p paths) error {
 		title("Pour " + who)
 		fmt.Printf("%s|%s\n", net.JoinHostPort(ip.String(), port), public)
 	}
-	fmt.Println("\nCollez la ligne dans RF4 Hub, « Rejoindre un ami ». Elle ne contient aucun mot de passe.")
+	fmt.Println("\nVos amis collent la ligne dans RF4 Hub, « Rejoindre un ami ». Elle ne contient aucun mot de passe.")
+	fmt.Println("Sur ce PC, RF4 Hub la refuse tant que le serveur tourne : lancez plutôt « jouer ».")
 	return nil
 }

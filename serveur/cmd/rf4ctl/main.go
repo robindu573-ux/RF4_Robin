@@ -16,6 +16,7 @@ const usage = `Utilisation : rf4 <commande>
   installer                 prépare local/ (base, mots de passe, taux) ; sans danger si déjà fait
   demarrer                  lance le serveur et la console d'administration
   arreter                   arrêt propre
+  jouer [compte]            lance le jeu sur ce serveur, depuis ce PC (avec RF4 Hub)
   statut                    état du serveur, adresses, mode réseau
 
   taux                      compare custom_rates.json à ce que le serveur utilise
@@ -71,6 +72,8 @@ func run(args []string) error {
 		return serve(p)
 	case "arreter":
 		return stop(p)
+	case "jouer":
+		return play(p, arg(0))
 	case "statut":
 		return status(p)
 	case "sauvegarder":

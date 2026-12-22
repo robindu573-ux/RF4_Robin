@@ -367,6 +367,12 @@ func checkPorts(cfg *config.Config) error {
 }
 
 func stop(p paths) error {
+	// Utile si la fenêtre de « jouer » a été fermée avant la fin de la partie.
+	if exists(p.session()) && !gameRunning() {
+		if err := restoreSession(p); err != nil {
+			fmt.Fprintln(os.Stderr, "Attention :", err)
+		}
+	}
 	i, err := running(p)
 	if err != nil {
 		fmt.Println("Le serveur est déjà arrêté.")
