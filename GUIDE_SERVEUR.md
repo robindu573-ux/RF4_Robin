@@ -93,6 +93,10 @@ Tout se règle dans **`custom_rates.json`**. Modifiez, enregistrez, lancez `appl
 | **Combat** | | |
 | `fatigue_poissons_x` : vitesse à laquelle les poissons se fatiguent | × 1 | **× 6** |
 | `annonce_poisson_ferre` : espèce et poids annoncés dans le chat | non | **oui** |
+| `decrochage_impossible` : les poissons ferrés restent accrochés | non | **oui** |
+| **Béluga** | | |
+| `poids_min_kg` et `poids_max_kg` : poids tirés au sort | environ 1,4 à 1 150 | **450 à 2 500** |
+| `part_des_touches_au_jig_pct` : part du béluga dans les touches au jig | environ 2 | **10** |
 | **Économie** | | |
 | `prix_marche_x` : vente au marché | × 1 | **× 4** |
 | `primes_cafe_x` : commandes du café | × 1 | **× 4** |
@@ -125,6 +129,8 @@ Bon à savoir :
 - L'usure est coupée, **pas la casse** : une charge trop forte peut encore rompre le fil ou casser la canne ou le moulinet. Les appâts naturels et l'amorce se consomment toujours.
 - Le matériel déjà usé le reste : réparez-le une dernière fois à l'atelier.
 - `fatigue_poissons_x` divise l'endurance des poissons : à 6, un combat de 6 heures doit descendre vers 1 heure. C'est une estimation : le frein, la canne et votre façon de pêcher comptent aussi.
+- `decrochage_impossible` règle la tenue de l'hameçon. Si le jeu décroche quand même un poisson, le serveur renvoie le même environ 6 secondes plus tard, 5 fois au plus, tant que la ligne est à l'eau. Le fil, le bas de ligne et l'hameçon peuvent toujours **casser**.
+- Béluga : trophée à partir de 500 kg, super trophée à partir de 1 000 kg, comme à l'origine. Les pourcentages de taille s'appliquent : environ 9 bélugas sur 10 pèsent entre 450 et 500 kg. À Akhtuba, il faut pêcher entre 1 et 15 m de profondeur.
 - Un réglage changé dans la console est remplacé au prochain `apply-rates`, ou au démarrage qui suit une modification du fichier. Un délai réglé pour un plan d'eau précis prime sur le fichier ; `rf4 taux` le signale.
 - Une prime de café saisie à la main dans la console est payée telle quelle, sans multiplicateur.
 
@@ -138,7 +144,7 @@ Les noms, les images et le niveau requis viennent des fichiers du jeu : le serve
 | Electro Raptor 40 Emperor | moulinet « taille 50 » | frein 38 kg | **frein 50 kg** | 40 000 | 34 |
 | Electro Raptor 40 Gold | moulinet « taille 60 » | frein 38 kg | **frein 60 kg** | 50 000 | 34 |
 
-Ils sont dans les magasins de pêche généraux des plans d'eau. Le compte `pecheur` reçoit une seule fois 100 000 pièces et le niveau 34 ; pour un ami, changez niveau et argent dans la console. Les autres Electro Raptor ne changent pas. Pour d'autres valeurs : `serveur/internal/store/custom_items.go`, puis `rf4 compiler`. Un exemplaire déjà acheté garde les siennes.
+Ils sont dans les magasins de pêche généraux des plans d'eau. Le compte `pecheur` reçoit une seule fois 100 000 pièces, le niveau 34 et toutes les compétences à 100 % ; pour un ami, changez niveau et argent dans la console. Les autres Electro Raptor ne changent pas. Pour d'autres valeurs : `serveur/internal/store/custom_items.go`, puis `rf4 compiler`. Un exemplaire déjà acheté garde les siennes.
 
 Le montage cède toujours au plus faible : avec une canne de 200 kg, prenez aussi une ligne, un bas de ligne et un hameçon solides.
 

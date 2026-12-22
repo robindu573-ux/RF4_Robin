@@ -277,6 +277,7 @@ var gifts = []struct {
 }{
 	{firstPlayer, gameserver.Gift{ID: "pecheur-100000-pieces", Coins: 100_000}},
 	{firstPlayer, gameserver.Gift{ID: "pecheur-niveau-34", Level: 34}},
+	{firstPlayer, gameserver.Gift{ID: "pecheur-competences-100", Skills: true}},
 }
 
 // catchUp met la base à niveau avant le démarrage : taux modifiés dans le
@@ -312,6 +313,9 @@ func catchUp(p paths) error {
 			}
 			if given && g.gift.Coins > 0 {
 				fmt.Printf("%d pièces ajoutées au joueur %s.\n", g.gift.Coins, a.Username)
+			}
+			if given && g.gift.Skills {
+				fmt.Printf("Toutes les compétences de %s sont à 100 %%.\n", a.Username)
 			}
 			if given && g.gift.Level > a.ProfileLevel {
 				fmt.Printf("%s passe au niveau %d.\n", a.Username, g.gift.Level)

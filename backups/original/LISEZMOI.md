@@ -14,7 +14,7 @@ Copies exactes, prises avant toute modification, des fichiers changés dans `ser
 | `internal/gameserver/skills_ops.go`, `baitdig.go` | gain de compétence en fabrication et en récolte |
 | `internal/store/item_catalog.go`, `shop_catalog.go`, `shop_augment_rod_test.go` | matériel renforcé et ses prix |
 | `internal/gameserver/materialize.go`, `items.go`, `item_repair.go`, `reel_*.go` | frein, moteur et corps des moulinets renforcés |
-| `internal/gameserver/fishing.go` | mesures du combat gardées pour l'affichage |
+| `internal/gameserver/fishing.go`, `fishing_roll_cache.go`, `fish_hunt.go`, `handlers_game.go` | mesures du combat pour l'affichage, décrochage impossible, poids et touches du béluga |
 | `internal/config/netguard.go` | filtre des connexions selon le mode réseau |
 | `config.example.yaml` | inchangé, gardé comme référence |
 

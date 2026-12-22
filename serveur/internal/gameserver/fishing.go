@@ -413,6 +413,7 @@ type RolledFish struct {
 	// 抬竿端的钩型几何惩罚只允许作用在被筛选过的鱼上：档位比例独占发鱼权重
 	// 或奖杯保底跳过软匹配时，钩型从未参与筛选，抬竿端不得单边惩罚。
 	HookSpawnMatched bool
+	EscapeReturns    int  // retours après un décrochage, voir returnEscapedFishLocked
 	HookConfirmed    bool // 本尾鱼已经通过首次中钩确认，后续重放不再抽样/扣饵
 	HuntStage        int  // 发鱼时的鱼猎阶段；用于结算保底，不随入护时状态变化
 	HuntStageKnown   bool
@@ -1741,6 +1742,7 @@ func (s *Server) rollFishFromDBWithRules(loc, bait string, gearCapKg float64, bo
 	if !r.applyBaitPreferences(cctx, bait) {
 		return nil
 	}
+	r.s.applyBelugaJig(r.keys, r.wts, r.c)
 	if !r.prepareWeight(gearCapKg) {
 		return nil
 	}
@@ -2201,6 +2203,7 @@ const weightSkewK = 1.6
 func (s *Server) ratioLinesForRoll(ctx context.Context, key string, c fishRollContext) cachedGradeLines {
 	lines := s.cachedSettleStatics(ctx, c, key)
 	l := cachedGradeLines{val: &lines[0], trophy: &lines[1], blue: &lines[2], lureSizeCM: lureLengthCM(c)}
+	l.forcedMinG, l.forcedMaxG = s.belugaRange(key)
 	if minG, ok := s.cachedSpeciesMinG(ctx, c, key); ok {
 		l.minG = &minG
 	}
@@ -2366,13 +2369,14 @@ func (s *Server) gradeRatioModel(l cachedGradeLines, modeMult, scale, capG float
 	if lureGain > 0 && vf > lo && !noQualifiedBand {
 		lo += (vf - lo) * lureGain
 	}
+	lo = math.Max(lo, l.forcedMinG)
 	bands := make([]gradeRatioBand, 0, 4)
 	if vf > lo {
 		bands = append(bands, gradeRatioBand{1, lo, vf}) // 未达标
 	}
 	qLo, qHi := lo, 0.0
 	if vf > 0 {
-		qLo = vf
+		qLo = math.Max(vf, l.forcedMinG)
 	}
 	switch {
 	case trof > 0:
@@ -2389,7 +2393,7 @@ func (s *Server) gradeRatioModel(l cachedGradeLines, modeMult, scale, capG float
 		bands = append(bands, gradeRatioBand{3, trof, supf}) // 奖杯
 	}
 	if supf > 0 {
-		bands = append(bands, gradeRatioBand{4, supf, supf * 1.15}) // 蓝冠
+		bands = append(bands, gradeRatioBand{4, supf, math.Max(supf*1.15, l.forcedMaxG)}) // 蓝冠
 	}
 	if len(bands) == 0 {
 		return fishGradeRatioModel{}, false
@@ -3464,6 +3468,9 @@ func (s *Server) buildFish27(f *RolledFish, hookGUID, gearGuid string, rigType i
 	f19v, f20v := st.f19, st.f20
 	if !floatRigTypes[rigType] || s.tunableF("float_f19_force_one", 1) != 0 {
 		f19v = 1
+	}
+	if s.noEscape() {
+		f17v, f20v = noEscapeSetHold, noEscapeFightHold
 	}
 	profile := s.fishFightProfileFor(f)
 	stamina := s.fishStaminaForProfile(f, profile)

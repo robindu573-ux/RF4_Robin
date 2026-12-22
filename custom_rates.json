@@ -27,7 +27,14 @@
 
   "combat": {
     "fatigue_poissons_x": 6,
-    "annonce_poisson_ferre": true
+    "annonce_poisson_ferre": true,
+    "decrochage_impossible": true
+  },
+
+  "beluga": {
+    "poids_min_kg": 450,
+    "poids_max_kg": 2500,
+    "part_des_touches_au_jig_pct": 10
   },
 
   "economie": {

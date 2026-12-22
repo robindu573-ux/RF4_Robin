@@ -667,7 +667,7 @@ func (s *Server) applyHookBiteQuality(f *RolledFish, spec gearPhysicsSpec) {
 	}
 	f.BiteQuality = "solid"
 	f.HookHoldP = 1
-	if f.Grade >= 4 {
+	if f.Grade >= 4 || s.noEscape() {
 		// 蓝冠是低概率天命鱼：钩型、嘬饵、保持率全部免检。
 		f.LuckProtected = true
 		return

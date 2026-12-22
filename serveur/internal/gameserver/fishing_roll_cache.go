@@ -15,6 +15,8 @@ type cachedGradeLines struct {
 	// lureSizeCM 是当前中鱼拟饵的长度（厘米）。>0 时按长度把最小鱼重量
 	// 向达标线抬升，并同步压缩未达标档占比；0 表示非拟饵/未知，不启用。
 	lureSizeCM float64
+	// Limites de poids imposées par le Mode Boosté, en grammes (0 = aucune).
+	forcedMinG, forcedMaxG float64
 }
 
 type cachedBaitDef struct {

@@ -2024,6 +2024,11 @@ func hFishingLeft(ctx *Ctx) ([]byte, bool) {
 			ctx.Log.Info("14/12 无在途鱼，按离场回执忽略", "f0", f0, "reported", shortGUID(reported))
 			return nil, true
 		}
+		if srv.returnEscapedFishLocked(ctx.Sess.Userid, st) {
+			st.mu.Unlock()
+			ctx.Log.Info("14/12 décrochage refusé : le même poisson revient", "f0", f0)
+			return nil, true
+		}
 		st.cancelBiteTimerLocked()
 		pending := st.Pending
 		alreadyResolved := st.Resolved

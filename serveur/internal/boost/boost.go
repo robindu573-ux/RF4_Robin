@@ -33,6 +33,10 @@ const (
 	RepairKey    = "boost_repair_cost_scale"
 	CatchWearKey = "boost_catch_wear_scale"
 	FightWearKey = "boost_fight_wear_scale" // 0 coupe aussi l'usure du frein
+	NoEscapeKey  = "boost_fish_no_escape"   // 1 : les poissons ne se décrochent plus
+	BelugaMinKey = "boost_beluga_min_kg"    // 0 : poids d'origine
+	BelugaMaxKey = "boost_beluga_max_kg"    // 0 : poids d'origine
+	BelugaJigKey = "boost_beluga_jig_pct"   // part des touches au jig
 	SkillKey     = "boost_skill_scale"      // fabrication et récolte d'appâts
 
 	appliedKey = "boost:taux_appliques" // empreinte des derniers taux appliqués
@@ -70,7 +74,14 @@ type Rates struct {
 	Fight struct {
 		Fatigue  *float64 `json:"fatigue_poissons_x"`
 		Announce *bool    `json:"annonce_poisson_ferre"`
+		NoEscape *bool    `json:"decrochage_impossible"`
 	} `json:"combat"`
+
+	Beluga struct {
+		Min *float64 `json:"poids_min_kg"`
+		Max *float64 `json:"poids_max_kg"`
+		Jig *float64 `json:"part_des_touches_au_jig_pct"`
+	} `json:"beluga"`
 
 	Economy struct {
 		Market *float64 `json:"prix_marche_x"`
@@ -182,6 +193,13 @@ func (r *Rates) validate() error {
 	if r.Fight.Announce == nil {
 		errs = append(errs, errors.New("combat.annonce_poisson_ferre est absent (true ou false)"))
 	}
+	if r.Fight.NoEscape == nil {
+		errs = append(errs, errors.New("combat.decrochage_impossible est absent (true ou false)"))
+	}
+	// Les trophées commencent à 500 kg et les super trophées à 1000 kg.
+	check("beluga.poids_min_kg", r.Beluga.Min, 0, 499)
+	check("beluga.poids_max_kg", r.Beluga.Max, 1150, 5000)
+	check("beluga.part_des_touches_au_jig_pct", r.Beluga.Jig, 0, 90)
 	check("economie.prix_marche_x", r.Economy.Market, 0.1, 50)
 	check("economie.primes_cafe_x", r.Economy.Cafe, 0.1, 50)
 	check("economie.cout_reparation_x", r.Economy.Repair, 0.01, 10)
@@ -225,6 +243,11 @@ func (r *Rates) Tunables() []Tunable {
 		// L'endurance divisée par N fait fatiguer N fois plus vite.
 		{"fish_stamina_scale", "Endurance des poissons (×)", 1, round12(1 / *r.Fight.Fatigue)},
 		{"fish_hooked_chat", "Annonce du poisson ferré dans le chat", 0, flag(r.Fight.Announce)},
+
+		{NoEscapeKey, "Décrochage impossible", 0, flag(r.Fight.NoEscape)},
+		{BelugaMinKey, "Béluga : poids minimal (kg)", 0, *r.Beluga.Min},
+		{BelugaMaxKey, "Béluga : poids maximal (kg)", 0, *r.Beluga.Max},
+		{BelugaJigKey, "Béluga : part des touches au jig (%)", 0, *r.Beluga.Jig},
 
 		{MarketKey, "Prix du marché (×)", 1, *r.Economy.Market},
 		{CafeKey, "Primes du café (×)", 1, *r.Economy.Cafe},

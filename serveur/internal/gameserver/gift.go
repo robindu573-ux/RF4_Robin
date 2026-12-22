@@ -8,11 +8,14 @@ import (
 	"rf4server/internal/store"
 )
 
-// Gift est un cadeau unique : des pièces, un niveau minimal, ou les deux.
+// Gift est un cadeau unique : des pièces, un niveau minimal, les
+// compétences à 100 %, ou plusieurs à la fois.
 type Gift struct {
 	ID    string
 	Coins int64
 	Level int64
+	// Skills met toutes les compétences au maximum.
+	Skills bool
 }
 
 // GrantOnce donne un cadeau une seule fois à un joueur. Un joueur qui n'a
@@ -48,6 +51,13 @@ func GrantOnce(ctx context.Context, db *store.DB, uid int64, gift Gift) (bool, e
 	if gift.Level > level {
 		if _, err := tx.ExecContext(ctx, `UPDATE profile SET level=?, xp=MAX(xp,?) WHERE uid=?`,
 			gift.Level, baseXp(gift.Level), uid); err != nil {
+			return false, err
+		}
+	}
+	if gift.Skills {
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO skill(uid, skill_id, points) SELECT ?, cat_id, ? FROM skill_cat_def WHERE true
+			ON CONFLICT(uid, skill_id) DO UPDATE SET points=excluded.points`, uid, profCap); err != nil {
 			return false, err
 		}
 	}
