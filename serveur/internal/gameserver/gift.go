@@ -2,31 +2,54 @@ package gameserver
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"rf4server/internal/store"
 )
 
-// GrantCoinsOnce crédite un joueur une seule fois par cadeau. Un joueur qui n'a
+// Gift est un cadeau unique : des pièces, un niveau minimal, ou les deux.
+type Gift struct {
+	ID    string
+	Coins int64
+	Level int64
+}
+
+// GrantOnce donne un cadeau une seule fois à un joueur. Un joueur qui n'a
 // pas encore de profil n'est pas marqué : il recevra le cadeau plus tard.
-func GrantCoinsOnce(ctx context.Context, db *store.DB, uid, coins int64, gift string) (bool, error) {
+func GrantOnce(ctx context.Context, db *store.DB, uid int64, gift Gift) (bool, error) {
 	tx, err := db.SQL.BeginTx(ctx, nil)
 	if err != nil {
 		return false, err
 	}
 	defer tx.Rollback()
-	var n int
-	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM profile WHERE uid=?`, uid).Scan(&n); err != nil || n == 0 {
+	var level int64
+	err = tx.QueryRowContext(ctx, `SELECT level FROM profile WHERE uid=?`, uid).Scan(&level)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
 		return false, err
 	}
-	res, err := store.KVInsertMarkerTx(ctx, tx, "boost:cadeau:"+gift)
+	res, err := store.KVInsertMarkerTx(ctx, tx, "boost:cadeau:"+gift.ID)
 	if err != nil {
 		return false, err
 	}
 	if added, err := res.RowsAffected(); err != nil || added == 0 {
 		return false, err
 	}
-	if err := applyWalletTx(ctx, tx, uid, coins*100, 0, "gift", "", "", gift); err != nil {
-		return false, err
+	if gift.Coins > 0 {
+		if err := applyWalletTx(ctx, tx, uid, gift.Coins*100, 0, "gift", "", "", gift.ID); err != nil {
+			return false, err
+		}
+	}
+	// Le niveau se recalcule depuis l'XP totale : les deux avancent ensemble, et
+	// un joueur déjà plus haut garde les siens.
+	if gift.Level > level {
+		if _, err := tx.ExecContext(ctx, `UPDATE profile SET level=?, xp=MAX(xp,?) WHERE uid=?`,
+			gift.Level, baseXp(gift.Level), uid); err != nil {
+			return false, err
+		}
 	}
 	return true, tx.Commit()
 }

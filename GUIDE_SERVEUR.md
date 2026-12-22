@@ -138,7 +138,7 @@ Les noms, les images et le niveau requis viennent des fichiers du jeu : le serve
 | Electro Raptor 40 Emperor | moulinet « taille 50 » | frein 38 kg | **frein 50 kg** | 40 000 | 34 |
 | Electro Raptor 40 Gold | moulinet « taille 60 » | frein 38 kg | **frein 60 kg** | 50 000 | 34 |
 
-Ils sont dans les magasins de pêche généraux des plans d'eau. Les autres Electro Raptor ne changent pas. Pour d'autres valeurs : `serveur/internal/store/custom_items.go`, puis `rf4 compiler`. Un exemplaire déjà acheté garde les siennes.
+Ils sont dans les magasins de pêche généraux des plans d'eau. Le compte `pecheur` reçoit une seule fois 100 000 pièces et le niveau 34 ; pour un ami, changez niveau et argent dans la console. Les autres Electro Raptor ne changent pas. Pour d'autres valeurs : `serveur/internal/store/custom_items.go`, puis `rf4 compiler`. Un exemplaire déjà acheté garde les siennes.
 
 Le montage cède toujours au plus faible : avec une canne de 200 kg, prenez aussi une ligne, un bas de ligne et un hameçon solides.
 

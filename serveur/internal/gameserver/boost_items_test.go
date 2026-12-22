@@ -129,17 +129,42 @@ func TestCoinGiftGivenOnce(t *testing.T) {
 		srv.DB.SQL.QueryRow(`SELECT silver FROM profile WHERE uid=?`, uid).Scan(&n)
 		return n
 	}
-	if ok, err := GrantCoinsOnce(ctx, srv.DB, 42, 100_000, "essai"); ok || err != nil {
+	if ok, err := GrantOnce(ctx, srv.DB, 42, Gift{ID: "essai", Coins: 100_000}); ok || err != nil {
 		t.Fatalf("joueur sans profil : %v %v", ok, err)
 	}
 	before := silver(1000001)
 	for i, want := range []bool{true, false} {
-		if ok, err := GrantCoinsOnce(ctx, srv.DB, 1000001, 100_000, "essai"); ok != want || err != nil {
+		if ok, err := GrantOnce(ctx, srv.DB, 1000001, Gift{ID: "essai", Coins: 100_000}); ok != want || err != nil {
 			t.Fatalf("essai %d : %v %v", i, ok, err)
 		}
 	}
 	if got := silver(1000001) - before; got != 100_000*100 {
 		t.Fatalf("crédit de %d centimes", got)
+	}
+}
+
+func TestLevelGiftNeverLowers(t *testing.T) {
+	srv, _, ctx := newMiscProbe(t)
+	const uid = 1000001
+	give := func(id string, level int64) (int64, int64) {
+		t.Helper()
+		if ok, err := GrantOnce(ctx, srv.DB, uid, Gift{ID: id, Level: level}); !ok || err != nil {
+			t.Fatal(ok, err)
+		}
+		p, err := srv.DB.EnsureProfile(ctx, uid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.Level, p.XP
+	}
+	if level, xp := give("a", 34); level != 34 || levelForXp(xp) != 34 {
+		t.Fatalf("niveau %d, XP %d", level, xp)
+	}
+	if level, _, _ := srv.grantXpMonotonic(ctx, uid, 10); level != 34 {
+		t.Fatalf("niveau %d après une prise", level)
+	}
+	if level, xp := give("b", 10); level != 34 || xp != baseXp(34)+10 {
+		t.Fatalf("niveau abaissé : %d, XP %d", level, xp)
 	}
 }
 

@@ -272,10 +272,11 @@ func rates(p paths, action string) error {
 
 // gifts sont les cadeaux donnés une seule fois, au démarrage du serveur.
 var gifts = []struct {
-	id, account string
-	coins       int64
+	account string
+	gift    gameserver.Gift
 }{
-	{"pecheur-100000-pieces", firstPlayer, 100_000},
+	{firstPlayer, gameserver.Gift{ID: "pecheur-100000-pieces", Coins: 100_000}},
+	{firstPlayer, gameserver.Gift{ID: "pecheur-niveau-34", Level: 34}},
 }
 
 // catchUp met la base à niveau avant le démarrage : taux modifiés dans le
@@ -305,12 +306,15 @@ func catchUp(p paths) error {
 			if a.Username != g.account {
 				continue
 			}
-			given, err := gameserver.GrantCoinsOnce(ctx, db, a.Userid, g.coins, g.id)
+			given, err := gameserver.GrantOnce(ctx, db, a.Userid, g.gift)
 			if err != nil {
 				return err
 			}
-			if given {
-				fmt.Printf("%d pièces ajoutées au joueur %s.\n", g.coins, a.Username)
+			if given && g.gift.Coins > 0 {
+				fmt.Printf("%d pièces ajoutées au joueur %s.\n", g.gift.Coins, a.Username)
+			}
+			if given && g.gift.Level > a.ProfileLevel {
+				fmt.Printf("%s passe au niveau %d.\n", a.Username, g.gift.Level)
 			}
 		}
 	}
