@@ -109,6 +109,12 @@ func (s *Server) materializeSubObjects(ctx context.Context, attrs map[string]any
 				b.setFloatByCS(csDragForce, strength)
 			}
 		}
+		// La puissance du moteur suit aussi la configuration du moulinet.
+		if subDef.Category == reelPartCatMotor {
+			if bits, ok := cfg[electricMotorPowerAttr].(float64); ok && bits > 0 {
+				b.setFloatByCS("npnlhobgfen", float64(proto.F32FromBits(uint32(bits))))
+			}
+		}
 		out[key] = obj
 	}
 	return out

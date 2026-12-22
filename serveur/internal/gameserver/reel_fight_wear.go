@@ -361,6 +361,7 @@ func (s *Server) recordFightReelLoad(ctx *Ctx) {
 	if !castActive || !hooked || resolved || fish == nil || gear == "" {
 		return
 	}
+	st.recordFight(fish, ctx.Body)
 	if !cached.valid || cached.fishGUID != fish.FishGUID || cached.rodGUID != gear {
 		sameLedger := cached.fishGUID == fish.FishGUID && cached.rodGUID == gear
 		lastLoadAt := cached.lastLoadAt

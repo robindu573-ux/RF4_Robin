@@ -36,6 +36,8 @@ type playSettings struct {
 	Join   string `json:"composant_rf4_hub"`
 	Game   string `json:"jeu"`
 	Region string `json:"region"`
+	HUD    string `json:"affichage"` // position, ou « non »
+	Sound  bool   `json:"affichage_son"`
 }
 
 func (p paths) play() string    { return filepath.Join(p.local, "jouer.json") }
@@ -128,6 +130,9 @@ func playOnce(p paths, set playSettings, server, key, name, password string) err
 	})
 	if status == "started" {
 		signal.Ignore(os.Interrupt, syscall.SIGTERM)
+		if exe, err := os.Executable(); err == nil {
+			defer startHUD(set, exe, p.server, name)()
+		}
 		fmt.Println("\nLe jeu est lancé. Laissez cette fenêtre ouverte : elle remet votre session")
 		fmt.Println("officielle en place quand vous quittez le jeu. Bonne pêche !")
 	} else {
@@ -207,12 +212,23 @@ var joinErrors = map[string]string{
 
 // --- Jeu et composant ---
 
-func findGame(p paths) (playSettings, error) {
-	set := playSettings{Region: "FR"}
+func loadPlay(p paths) (playSettings, error) {
+	set := playSettings{Region: "FR", HUD: "haut", Sound: true}
 	if raw, err := os.ReadFile(p.play()); err == nil {
 		if err := json.Unmarshal(raw, &set); err != nil {
 			return set, fmt.Errorf("%s est illisible (supprimez-le pour repartir de zéro) : %w", p.play(), err)
 		}
+	}
+	if err := checkHUD(&set); err != nil {
+		return set, fmt.Errorf("%s : %w", p.play(), err)
+	}
+	return set, nil
+}
+
+func findGame(p paths) (playSettings, error) {
+	set, err := loadPlay(p)
+	if err != nil {
+		return set, err
 	}
 	set.Region = strings.ToUpper(strings.TrimSpace(set.Region))
 	if !regexp.MustCompile(`^(GL|RU|DE|EN|CN|FR|PL|US|JP|KR|ES|IT|ID)$`).MatchString(set.Region) {

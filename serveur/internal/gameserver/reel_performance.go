@@ -143,6 +143,9 @@ func (s *Server) reelMotorCapacityInFields(ctx context.Context, row *store.Item,
 		return 0, 0, false
 	}
 	powerKg := itemDefF32(def, electricMotorPowerAttr)
+	if kg, ok := store.CustomReelMotorKg(row.ItemID, def.ItemID); ok {
+		powerKg = kg
+	}
 	if powerKg <= 0 {
 		return 0, 0, true
 	}
@@ -333,7 +336,7 @@ func (s *Server) reelInstalledDragFromRow(ctx context.Context, row *store.Item) 
 				// 制动力是持久化状态：字段存在就以其为准，包括 0（已磨穿、泄力失效）。
 				return cur
 			}
-			if v := itemDefF32(def, gearAttrDragMax) * row.Workmanship; v > 0 {
+			if v := washerRatedKg(row, def) * row.Workmanship; v > 0 {
 				return v
 			}
 		}
@@ -365,7 +368,7 @@ func (s *Server) degradeFrictionWasherFields(ctx context.Context, reel *store.It
 	if idx < 0 || idx >= len(child.Fields) {
 		return false, true
 	}
-	maxDrag := itemDefF32(def, gearAttrDragMax) * reel.Workmanship
+	maxDrag := washerRatedKg(reel, def) * reel.Workmanship
 	if maxDrag <= 0 {
 		return false, true
 	}
@@ -544,7 +547,7 @@ func (s *Server) reelWasherRatedFromRow(ctx context.Context, row *store.Item) (f
 	if !found || def == nil {
 		return 0, false
 	}
-	rated := itemDefF32(def, gearAttrDragMax) * row.Workmanship
+	rated := washerRatedKg(row, def) * row.Workmanship
 	if rated <= 0 {
 		return 0, false
 	}

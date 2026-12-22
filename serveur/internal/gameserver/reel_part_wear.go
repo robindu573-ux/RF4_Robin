@@ -302,7 +302,7 @@ func (s *Server) reelPartLivesInFields(ctx context.Context, reel *store.Item, fi
 	if !ok || child == nil || def == nil {
 		return nil, false
 	}
-	rated := itemDefF32(def, gearAttrDragMax) * reel.Workmanship
+	rated := washerRatedKg(reel, def) * reel.Workmanship
 	if rated <= 0 {
 		return nil, false
 	}
@@ -406,7 +406,7 @@ func (s *Server) restoreReelInternalsInFields(ctx context.Context, row *store.It
 	child, def, _, ok := s.selectedReelPart(ctx, fields, reelPartCatWasher)
 	if ok && child != nil && def != nil {
 		if _, present, idx := frictionWasherDrag(child); present && idx >= 0 && idx < len(child.Fields) {
-			if rated := itemDefF32(def, gearAttrDragMax) * row.Workmanship; rated > 0 &&
+			if rated := washerRatedKg(row, def) * row.Workmanship; rated > 0 &&
 				setWireFloat(child.Fields, child.Class, idx, rated) {
 				changed = true
 			}

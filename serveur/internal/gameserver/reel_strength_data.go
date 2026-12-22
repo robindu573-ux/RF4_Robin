@@ -51,6 +51,9 @@ func loadReelStrengthTable() {
 // reelRootSpec 返回该轮子的出厂满耐久轮根规格。
 // found=false 表示表里没有该 ItemID。
 func reelRootSpec(itemID string) (float64, bool) {
+	if c, ok := store.CustomItemFor(itemID); ok && c.BodyKg > 0 {
+		return c.BodyKg, true
+	}
 	loadReelStrengthTable()
 	e, ok := reelStrengthTable[itemID]
 	if !ok || e.RootSpec <= 0 {
@@ -81,4 +84,14 @@ func reelRootMissOnce(logf func(msg string, keys ...any), itemID string) {
 	}
 	reelStrengthMissed[itemID] = true
 	logf("轮根规格表未收录该轮子，按定义额定泄力和轴承耐久计算轮根强度", "item_id", itemID)
+}
+
+// washerRatedKg donne le frein nominal du disque monté sur ce moulinet.
+func washerRatedKg(host *store.Item, washer *store.ItemDef) float64 {
+	if host != nil && washer != nil {
+		if kg, ok := store.CustomReelDragKg(host.ItemID, washer.ItemID); ok {
+			return kg
+		}
+	}
+	return itemDefF32(washer, gearAttrDragMax)
 }

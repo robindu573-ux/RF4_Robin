@@ -39,6 +39,7 @@ Le reste se tape dans un terminal ouvert dans le dossier (sous Linux, `./rf4.sh`
 | Commande | Effet |
 |---|---|
 | `.\rf4.cmd statut` | état, adresses, mode réseau |
+| `.\rf4.cmd affichage essai` | montre 15 secondes l'affichage de pêche |
 | `.\rf4.cmd taux` | compare le fichier de taux et la base |
 | `.\rf4.cmd joueur ajouter Paul` | crée un compte et affiche son mot de passe |
 | `.\rf4.cmd joueur motdepasse Paul` | donne un nouveau mot de passe |
@@ -49,7 +50,7 @@ Le reste se tape dans un terminal ouvert dans le dossier (sous Linux, `./rf4.sh`
 
 **Sauvegardes.** Elles vont dans `backups/joueurs/`, même serveur allumé, et chaque fichier est relu pour vérifier qu'il est sain. Rien n'est supprimé automatiquement : comptez environ 40 Mo par sauvegarde. Avant une restauration, la base en place est mise de côté dans `backups/avant-restauration/`.
 
-**Mettre à jour.** Copiez la nouvelle version par-dessus l'ancienne, en gardant `local/`, puis lancez `start` ou `jouer` : le serveur s'arrête, se recompile et redémarre. Lancez ensuite `apply-rates` si les taux ont changé. Vos joueurs sont conservés. (Linux : `./stop.sh`, `./rf4.sh compiler`, `./start.sh`.)
+**Mettre à jour.** Copiez la nouvelle version par-dessus l'ancienne, en gardant `local/`, puis lancez `start` ou `jouer` : le serveur s'arrête, se recompile et redémarre. Les taux du fichier sont appliqués à ce moment-là s'ils ont changé. Vos joueurs sont conservés. (Linux : `./stop.sh`, `./rf4.sh compiler`, `./start.sh`.)
 
 **Changer de PC.** Copiez aussi le dossier `local/`, sans `local/bin` ni `local/go`. Il contient vos comptes, vos mots de passe et les clés du serveur : ne le partagez pas. Git l'ignore, tout comme vos sauvegardes : **GitHub ne contient donc aucune copie de vos joueurs.**
 
@@ -89,6 +90,9 @@ Tout se règle dans **`custom_rates.json`**. Modifiez, enregistrez, lancez `appl
 | `trophees_pct` : trophées | 9 % (1 sur 11) | **6,67 % (1 sur 15)** |
 | `super_trophees_pct` : trophées rares | 0,5 % (1 sur 200) | **3,33 % (1 sur 30)** |
 | `poids_x` : poids des poissons | × 1 | × 1 |
+| **Combat** | | |
+| `fatigue_poissons_x` : vitesse à laquelle les poissons se fatiguent | × 1 | **× 6** |
+| `annonce_poisson_ferre` : espèce et poids annoncés dans le chat | non | **oui** |
 | **Économie** | | |
 | `prix_marche_x` : vente au marché | × 1 | **× 4** |
 | `primes_cafe_x` : commandes du café | × 1 | **× 4** |
@@ -120,8 +124,23 @@ Bon à savoir :
 - L'abonnement premium et le « happy hour » du jeu (60 minutes par jour) s'ajoutent à l'XP boostée.
 - L'usure est coupée, **pas la casse** : une charge trop forte peut encore rompre le fil ou casser la canne ou le moulinet. Les appâts naturels et l'amorce se consomment toujours.
 - Le matériel déjà usé le reste : réparez-le une dernière fois à l'atelier.
-- Un réglage changé dans la console est remplacé au prochain `apply-rates`. Un délai réglé pour un plan d'eau précis prime sur le fichier ; `rf4 taux` le signale.
+- `fatigue_poissons_x` divise l'endurance des poissons : à 6, un combat de 6 heures doit descendre vers 1 heure. C'est une estimation : le frein, la canne et votre façon de pêcher comptent aussi.
+- Un réglage changé dans la console est remplacé au prochain `apply-rates`, ou au démarrage qui suit une modification du fichier. Un délai réglé pour un plan d'eau précis prime sur le fichier ; `rf4 taux` le signale.
 - Une prime de café saisie à la main dans la console est payée telle quelle, sans multiplicateur.
+
+### Matériel renforcé
+
+Les noms, les images et le niveau requis viennent des fichiers du jeu : le serveur ne peut pas créer d'objet inédit. Trois modèles existants sont donc renforcés, **sous leur nom d'origine** :
+
+| Nom dans la boutique | Rôle | Avant | Après | Prix | Niveau |
+|---|---|---:|---:|---:|---:|
+| Ultima CST-M100HH | canne casting | 142 kg | **200 kg** | 1 000 | 32 |
+| Electro Raptor 40 Emperor | moulinet « taille 50 » | frein 38 kg | **frein 50 kg** | 40 000 | 34 |
+| Electro Raptor 40 Gold | moulinet « taille 60 » | frein 38 kg | **frein 60 kg** | 50 000 | 34 |
+
+Ils sont dans les magasins de pêche généraux des plans d'eau. Les autres Electro Raptor ne changent pas. Pour d'autres valeurs : `serveur/internal/store/custom_items.go`, puis `rf4 compiler`. Un exemplaire déjà acheté garde les siennes.
+
+Le montage cède toujours au plus faible : avec une canne de 200 kg, prenez aussi une ligne, un bas de ligne et un hameçon solides.
 
 ## 5. Connecter votre copie isolée du jeu
 
@@ -155,6 +174,19 @@ Pendant la partie, RF4 Hub redirige `api.rf4game.ru` et `api.rf4game.com` vers v
 **N'utilisez pas « Rejoindre un ami » sur ce PC** : RF4 Hub répond « Fermez d'abord l'environnement ou le jeu en cours » dès que le serveur tourne sur la même machine. `jouer.cmd` passe directement par le composant de connexion de RF4 Hub. Vos amis, eux, utilisent bien « Rejoindre un ami ». N'utilisez pas non plus « Jouer en solo » ni « Télécharger et jouer » : ils lancent un autre serveur, sans vos taux.
 
 Le jeu démarre avec la région **FR**. Elle partage son fichier de session avec la version Steam : `jouer.cmd` le met de côté et le remet en fermant le jeu (ou au prochain `jouer.cmd` ou `stop.cmd` si la fenêtre a été fermée trop tôt). Pour changer la région ou les dossiers, modifiez `local/jouer.json`. Pour un autre compte : `.\rf4.cmd jouer NOM`.
+
+### Affichage de pêche
+
+`jouer.cmd` ouvre une petite fenêtre par-dessus le jeu, que les clics traversent. Pour chaque canne à l'eau, elle montre :
+
+- **« en attente »**, puis **« TOUCHE ! »** avec un son ;
+- l'espèce, le poids, et s'il s'agit d'un trophée ;
+- la barre d'endurance : vide, le poisson est épuisé ;
+- la force avec laquelle il tire et ce que votre montage supporte, en rouge s'il tire plus fort.
+
+Pendant le combat, le jeu envoie ces mesures toutes les 2 secondes environ. L'affichage disparaît quand le jeu n'est pas au premier plan. **S'il ne se voit pas**, passez le jeu en mode fenêtré ou plein écran fenêtré : un vrai plein écran exclusif le cache. Le chat du jeu annonce de toute façon l'espèce et le poids du poisson ferré.
+
+Dans `local/jouer.json`, `affichage` choisit la place (`haut`, `haut-gauche`, `haut-droite`, `gauche`, `droite`) ou `non` pour le couper, et `affichage_son` vaut `true` ou `false`. Vos amis n'ont pas cette fenêtre, qui dépend du serveur installé sur ce PC.
 
 ### Après la partie
 

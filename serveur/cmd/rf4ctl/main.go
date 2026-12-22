@@ -17,6 +17,7 @@ const usage = `Utilisation : rf4 <commande>
   demarrer                  lance le serveur et la console d'administration
   arreter                   arrêt propre
   jouer [compte]            lance le jeu sur ce serveur, depuis ce PC (avec RF4 Hub)
+  affichage essai           montre 15 s l'affichage de pêche (touche, poisson, endurance)
   statut                    état du serveur, adresses, mode réseau
 
   taux                      compare custom_rates.json à ce que le serveur utilise
@@ -74,6 +75,8 @@ func run(args []string) error {
 		return stop(p)
 	case "jouer":
 		return play(p, arg(0))
+	case "affichage": // lancé par « jouer »
+		return hud(p, arg(0))
 	case "statut":
 		return status(p)
 	case "sauvegarder":

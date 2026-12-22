@@ -95,3 +95,49 @@ func TestApplyThenResetLeavesOtherSettings(t *testing.T) {
 		}
 	}
 }
+
+func TestApplyIfChanged(t *testing.T) {
+	text, r := load(t)
+	ctx := context.Background()
+	db, err := store.Open(filepath.Join(t.TempDir(), "t.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if err := db.Migrate(); err != nil {
+		t.Fatal(err)
+	}
+	apply := func(r *Rates, want bool) {
+		t.Helper()
+		if done, err := ApplyIfChanged(ctx, db, r); done != want || err != nil {
+			t.Fatalf("appliqué : %v %v, attendu %v", done, err, want)
+		}
+	}
+	stamina := func() string {
+		rows, err := db.TunableList(ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rows["fish_stamina_scale"]
+	}
+	apply(r, true)
+	if stamina() != "0.166666666667" {
+		t.Fatalf("endurance %q", stamina())
+	}
+	apply(r, false)
+	if err := Reset(ctx, db, r); err != nil {
+		t.Fatal(err)
+	}
+	apply(r, false) // « taux origine » doit survivre à un redémarrage
+	if stamina() != "" {
+		t.Fatalf("endurance %q après retour à l'origine", stamina())
+	}
+	r, err = Parse([]byte(strings.Replace(text, `"fatigue_poissons_x": 6`, `"fatigue_poissons_x": 2`, 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	apply(r, true)
+	if stamina() != "0.5" {
+		t.Fatalf("endurance %q", stamina())
+	}
+}

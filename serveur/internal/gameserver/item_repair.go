@@ -240,7 +240,7 @@ func (s *Server) migrateLegacyZeroDragForce(ctx context.Context) (int, error) {
 		if !present || cur != 0 {
 			return false, nil
 		}
-		want := itemDefF32(def, gearAttrDragMax) * row.Workmanship
+		want := washerRatedKg(row, def) * row.Workmanship
 		if want <= 0 || idx < 0 || idx >= len(child.Fields) {
 			return false, nil
 		}

@@ -15,6 +15,7 @@ import (
 
 	"rf4server/internal/boost"
 	"rf4server/internal/config"
+	"rf4server/internal/gameserver"
 	"rf4server/internal/joinconfig"
 	"rf4server/internal/seed"
 	"rf4server/internal/store"
@@ -265,6 +266,53 @@ func rates(p paths, action string) error {
 		fmt.Printf("\n%d réglage(s) différent(s) du fichier. Pour l'appliquer : apply-rates\n", differ)
 	default:
 		fmt.Println("\nLe serveur utilise bien custom_rates.json.")
+	}
+	return nil
+}
+
+// gifts sont les cadeaux donnés une seule fois, au démarrage du serveur.
+var gifts = []struct {
+	id, account string
+	coins       int64
+}{
+	{"pecheur-100000-pieces", firstPlayer, 100_000},
+}
+
+// catchUp met la base à niveau avant le démarrage : taux modifiés dans le
+// fichier, puis cadeaux pas encore reçus.
+func catchUp(p paths) error {
+	db, err := openDB(p)
+	if err != nil {
+		return err
+	}
+	defer db.Close()
+	ctx := context.Background()
+	// Une faute dans le fichier ne doit pas empêcher de jouer : la base garde
+	// les derniers taux valables.
+	if r, err := boost.Load(p.rates()); err != nil {
+		fmt.Fprintln(os.Stderr, "Attention, taux inchangés :", err)
+	} else if done, err := boost.ApplyIfChanged(ctx, db, r); err != nil {
+		return err
+	} else if done {
+		fmt.Println("Nouveaux taux de custom_rates.json appliqués.")
+	}
+	accounts, err := db.ListAccounts(ctx)
+	if err != nil {
+		return err
+	}
+	for _, g := range gifts {
+		for _, a := range accounts {
+			if a.Username != g.account {
+				continue
+			}
+			given, err := gameserver.GrantCoinsOnce(ctx, db, a.Userid, g.coins, g.id)
+			if err != nil {
+				return err
+			}
+			if given {
+				fmt.Printf("%d pièces ajoutées au joueur %s.\n", g.coins, a.Username)
+			}
+		}
 	}
 	return nil
 }

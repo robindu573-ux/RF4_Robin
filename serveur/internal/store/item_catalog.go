@@ -62,6 +62,11 @@ func scanItemDef(row interface{ Scan(...any) error }) (*ItemDef, error) {
 	if err := row.Scan(&def.NumericID, &def.ItemID, &def.Category, &def.Kind, &def.Brand, &def.AttrsJSON); err != nil {
 		return nil, err
 	}
+	if c, ok := customItems[def.ItemID]; ok {
+		if err := c.strengthen(def); err != nil {
+			return nil, err
+		}
+	}
 	return def, nil
 }
 

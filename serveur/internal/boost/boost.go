@@ -7,7 +7,9 @@ package boost
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -32,6 +34,8 @@ const (
 	CatchWearKey = "boost_catch_wear_scale"
 	FightWearKey = "boost_fight_wear_scale" // 0 coupe aussi l'usure du frein
 	SkillKey     = "boost_skill_scale"      // fabrication et récolte d'appâts
+
+	appliedKey = "boost:taux_appliques" // empreinte des derniers taux appliqués
 )
 
 // Rates est le contenu de custom_rates.json. Les champs sont des pointeurs pour
@@ -62,6 +66,11 @@ type Rates struct {
 		Super  *float64 `json:"super_trophees_pct"`
 		Weight *float64 `json:"poids_x"`
 	} `json:"taille_des_poissons"`
+
+	Fight struct {
+		Fatigue  *float64 `json:"fatigue_poissons_x"`
+		Announce *bool    `json:"annonce_poisson_ferre"`
+	} `json:"combat"`
 
 	Economy struct {
 		Market *float64 `json:"prix_marche_x"`
@@ -169,6 +178,10 @@ func (r *Rates) validate() error {
 		}
 	}
 
+	check("combat.fatigue_poissons_x", r.Fight.Fatigue, 0.2, 50)
+	if r.Fight.Announce == nil {
+		errs = append(errs, errors.New("combat.annonce_poisson_ferre est absent (true ou false)"))
+	}
 	check("economie.prix_marche_x", r.Economy.Market, 0.1, 50)
 	check("economie.primes_cafe_x", r.Economy.Cafe, 0.1, 50)
 	check("economie.cout_reparation_x", r.Economy.Repair, 0.01, 10)
@@ -182,9 +195,11 @@ func (r *Rates) validate() error {
 
 // Tunables traduit les taux en réglages du serveur.
 func (r *Rates) Tunables() []Tunable {
-	enabled := 0.0
-	if *r.Bait.Enabled {
-		enabled = 1
+	flag := func(on *bool) float64 {
+		if *on {
+			return 1
+		}
+		return 0
 	}
 	out := []Tunable{
 		{"bite_delay_scale", "Délai entre les touches (×)", 1, *r.Bites.Delay},
@@ -193,7 +208,7 @@ func (r *Rates) Tunables() []Tunable {
 		{"bite_gate_pity_rounds", "Coup de pouce après N essais vides", 0, *r.Bites.Pity},
 
 		{"bait_pref_scale", "Influence du bon appât (×)", 1, *r.Bait.Influence},
-		{"groundbait_enabled", "Amorçage actif", 0, enabled},
+		{"groundbait_enabled", "Amorçage actif", 0, flag(r.Bait.Enabled)},
 		{"groundbait_gain", "Force de l'amorçage", 1.5, *r.Bait.Gain},
 		{"groundbait_cap", "Bonus maximal de l'amorçage (×)", 2.6, *r.Bait.Cap},
 		{"groundbait_range_core_m", "Amorçage : plein effet jusqu'à (m)", 4, r.Bait.RadiiM[0]},
@@ -206,6 +221,10 @@ func (r *Rates) Tunables() []Tunable {
 		{"grade_pct_trophy", "Trophées (%)", 9, *r.Size.Trophy},
 		{"grade_pct_super", "Super trophées (%)", 0.5, *r.Size.Super},
 		{"fish_weight_scale", "Poids des poissons (×)", 1, *r.Size.Weight},
+
+		// L'endurance divisée par N fait fatiguer N fois plus vite.
+		{"fish_stamina_scale", "Endurance des poissons (×)", 1, round12(1 / *r.Fight.Fatigue)},
+		{"fish_hooked_chat", "Annonce du poisson ferré dans le chat", 0, flag(r.Fight.Announce)},
 
 		{MarketKey, "Prix du marché (×)", 1, *r.Economy.Market},
 		{CafeKey, "Primes du café (×)", 1, *r.Economy.Cafe},
@@ -235,11 +254,38 @@ func (r *Rates) Tunables() []Tunable {
 		{"wear_stress_rodblank_per_s", "Usure du blank", 0.00003},
 		{"wear_leader_per_stress_sec", "Usure du bas de ligne", 0.00005},
 	} {
-		// Arrondi à 12 chiffres : 0,0004 × 0,7 ne doit pas s'écrire 0,00027999999999999998.
-		v, _ := strconv.ParseFloat(strconv.FormatFloat(w.def**r.Wear.Fight, 'g', 12, 64), 64)
-		out = append(out, Tunable{w.key, w.label + " au combat (%/s)", w.def, v})
+		out = append(out, Tunable{w.key, w.label + " au combat (%/s)", w.def, round12(w.def * *r.Wear.Fight)})
 	}
 	return out
+}
+
+// round12 garde 12 chiffres : 0,0004 × 0,7 ne doit pas s'écrire 0,00027999999999999998.
+func round12(v float64) float64 {
+	v, _ = strconv.ParseFloat(strconv.FormatFloat(v, 'g', 12, 64), 64)
+	return v
+}
+
+// fingerprint change dès qu'un réglage du fichier change.
+func (r *Rates) fingerprint() string {
+	h := sha256.New()
+	for _, t := range r.Tunables() {
+		fmt.Fprintf(h, "%s=%s\n", t.Key, Format(t.Value))
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// ApplyIfChanged applique le fichier s'il diffère de la dernière version
+// appliquée. Les réglages faits depuis dans la console, ou un retour aux valeurs
+// d'origine, sont respectés tant que le fichier ne bouge pas.
+func ApplyIfChanged(ctx context.Context, db *store.DB, r *Rates) (bool, error) {
+	last, _, err := db.KVGet(ctx, appliedKey)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return false, err
+	}
+	if last == r.fingerprint() {
+		return false, nil
+	}
+	return true, Apply(ctx, db, r)
 }
 
 const author = "custom_rates"
@@ -252,7 +298,7 @@ func Apply(ctx context.Context, db *store.DB, r *Rates) error {
 				return err
 			}
 		}
-		return nil
+		return store.KVSetTx(ctx, tx, appliedKey, r.fingerprint())
 	})
 }
 

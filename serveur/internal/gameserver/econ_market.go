@@ -739,7 +739,7 @@ func (s *Server) workshopParts(ctx context.Context, it *store.Item, fields []pro
 				if nidx := fieldIdxByCS(v.Class, csNumericID); nidx >= 0 && nidx < v.FieldCount() {
 					if def, derr := s.DB.GetItemDef(ctx, int64(u64Of(v.Fields[nidx].Num))); derr == nil &&
 						def != nil && def.Category == reelPartCatWasher {
-						if rated := itemDefF32(def, gearAttrDragMax) * it.Workmanship; rated > 0 {
+						if rated := washerRatedKg(it, def) * it.Workmanship; rated > 0 {
 							return clampUnit(cur / float64(float32(rated)))
 						}
 					}
@@ -1067,7 +1067,10 @@ func (s *Server) buildPartInstance(ctx context.Context, host *store.Item, sysID,
 	// 替换摩擦片时必须把定义中的实际制动力写进 147.f0；只写 numeric_id
 	// 会让客户端显示更换成功，但收到一个 0kg 摩擦片并一直等待有效模型。
 	if def.Category == 9 {
-		b.setFloatByCS(csDragForce, itemDefF32(def, gearAttrDragMax)*host.Workmanship)
+		b.setFloatByCS(csDragForce, washerRatedKg(host, def)*host.Workmanship)
+	}
+	if kg, ok := store.CustomReelMotorKg(host.ItemID, def.ItemID); ok {
+		b.setFloatByCS("npnlhobgfen", kg)
 	}
 	if idx := fieldIdxByCS(cls.Class, csParent); idx >= 0 {
 		obj.Fields[idx].Hex = host.GUID
@@ -1426,7 +1429,7 @@ func (srv *Server) applyWorkshopOrders(ctx *Ctx, cctx context.Context, row *stor
 					return nil
 				}
 				if _, present, idx := frictionWasherDrag(ch); present {
-					setWireFloat(ch.Fields, ch.Class, idx, itemDefF32(def, gearAttrDragMax)*row.Workmanship)
+					setWireFloat(ch.Fields, ch.Class, idx, washerRatedKg(row, def)*row.Workmanship)
 				}
 			}
 			if !preview {

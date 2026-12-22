@@ -3,6 +3,7 @@ package gameserver
 import (
 	"context"
 	"fmt"
+	"math"
 
 	"rf4server/internal/proto"
 	"rf4server/internal/store"
@@ -65,6 +66,9 @@ func (s *Server) RepairReelEnginePower(ctx context.Context) (int, error) {
 				return
 			}
 			want := uint64(raw)
+			if kg, ok := store.CustomReelMotorKg(it.ItemID, def.ItemID); ok && attr == electricMotorPowerAttr {
+				want = uint64(math.Float32bits(float32(kg)))
+			}
 			if u64Of(motor.Fields[fi].Num) == want {
 				return
 			}
@@ -236,7 +240,7 @@ func (s *Server) normalizeReelPart(host *store.Item, child *proto.Value, def *st
 		// 制动力是磨损状态，不是可从定义重算的派生值：只在字段缺失时补齐，
 		// 字段存在（含 0=已磨穿）一律保留，否则启动修复会把磨损刷回满值。
 		if _, present, idx := frictionWasherDrag(child); !present && idx >= 0 && idx < child.FieldCount() {
-			if setWireFloat(child.Fields, child.Class, idx, itemDefF32(def, gearAttrDragMax)*host.Workmanship) {
+			if setWireFloat(child.Fields, child.Class, idx, washerRatedKg(host, def)*host.Workmanship) {
 				changed = true
 			}
 		}

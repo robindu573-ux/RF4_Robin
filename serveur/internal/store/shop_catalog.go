@@ -495,6 +495,7 @@ func (d *DB) effectiveShopShelf(ctx context.Context, storeID string) (*shopShelf
 	if shareFishingPrices {
 		fillMissingPrices(base, fishingPrices)
 	}
+	priceCustomItems(base)
 	// Effective 从原始货架重新补齐，覆盖价通过 overrides 作为本店生效价参与
 	// 折算：覆盖价落在箱位上时，同组生成行必须随覆盖后的档位重算，否则会继续
 	// 按覆盖前的旧档位算价，出现「小箱比覆盖后的大箱还贵」。这里传原始货架
@@ -507,6 +508,7 @@ func (d *DB) effectiveShopShelf(ctx context.Context, storeID string) (*shopShelf
 	if shareFishingPrices {
 		fillMissingPrices(effective, fishingPrices)
 	}
+	priceCustomItems(effective)
 	// 覆盖价最终生效：补齐商品、生成行与显式 0 币值都以覆盖值为准；
 	// 补价只填缺失字段，显式覆盖可能合法地把某一种货币设为 0，必须在这里
 	// 重新应用，否则 0 会被当成缺价再次填回。

@@ -16,8 +16,13 @@ func TestCastingRodMissingPriceUsesMatchingPowerSeries(t *testing.T) {
 			t.Fatalf("%s 现有 M88HH 价目被覆盖: %+v", shop, base)
 		}
 		got := findShopPrice(t, rows, id)
-		if got.Silver != 2433522 || got.Gold != 0 {
-			t.Errorf("%s M100HH 应以同系列 HH 档 %d 分为基准估价，实得 %+v", shop, base.Silver, got)
+		// Le prix de cette canne est imposé (custom_items.go) ; l'estimation
+		// d'origine, qui sert aux autres modèles, reste vérifiée.
+		if got.Silver != customItems[id].Silver || got.Gold != 0 {
+			t.Errorf("%s : prix imposé non appliqué : %+v", shop, got)
+		}
+		if est := db.estimateSilver(id, db.shopSupplement.metas[id]); est != 2433522 {
+			t.Errorf("%s M100HH 应以同系列 HH 档 %d 分为基准估价，实得 %d", shop, base.Silver, est)
 		}
 		quote, err := db.ShopItemGet(ctx, shop, id)
 		if err != nil || quote.Silver != got.Silver || quote.Gold != got.Gold {

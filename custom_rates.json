@@ -25,6 +25,11 @@
     "poids_x": 1
   },
 
+  "combat": {
+    "fatigue_poissons_x": 6,
+    "annonce_poisson_ferre": true
+  },
+
   "economie": {
     "prix_marche_x": 4,
     "primes_cafe_x": 4,

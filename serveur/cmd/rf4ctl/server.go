@@ -16,12 +16,14 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 
 	"rf4server/internal/admin"
 	"rf4server/internal/config"
 	"rf4server/internal/gamehost"
+	"rf4server/internal/gameserver"
 	"rf4server/internal/gatewayhost"
 	"rf4server/internal/logging"
 	"rf4server/internal/store"
@@ -99,7 +101,8 @@ func serve(p paths) error {
 	defer cancel()
 
 	ready := make(chan struct{})
-	closeControl, err := listenControl(p, mode, ready, cancel)
+	var game atomic.Pointer[gamehost.Runtime]
+	closeControl, err := listenControl(p, mode, ready, cancel, &game)
 	if err != nil {
 		return err
 	}
@@ -132,6 +135,7 @@ func serve(p paths) error {
 	launch("jeu", func() error {
 		return gamehost.Run(ctx, cfg, log.With("service", "jeu"), gamehost.Hooks{
 			ConfigureRuntime: func(ctx context.Context, rt gamehost.Runtime) (func(), error) {
+				game.Store(&rt)
 				go relay(ctx, rt.Ready, gameReady)
 				return nil, nil
 			},
@@ -224,7 +228,7 @@ func serveAdmin(ctx context.Context, cfg *config.Config, log *slog.Logger, ready
 	return errors.Join(err, srv.Shutdown(stopCtx))
 }
 
-func listenControl(p paths, mode string, ready <-chan struct{}, stop func()) (func(), error) {
+func listenControl(p paths, mode string, ready <-chan struct{}, stop func(), game *atomic.Pointer[gamehost.Runtime]) (func(), error) {
 	if _, err := running(p); err == nil {
 		return nil, errors.New("le serveur tourne déjà")
 	}
@@ -252,6 +256,7 @@ func listenControl(p paths, mode string, ready <-chan struct{}, stop func()) (fu
 		}
 	}))
 	mux.HandleFunc("POST /arret", guard(func(w http.ResponseWriter, _ *http.Request) { stop() }))
+	mux.HandleFunc("GET /lignes", guard(func(w http.ResponseWriter, r *http.Request) { serveHUD(w, r, game.Load()) }))
 	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second}
 	go srv.Serve(ln)
 
@@ -272,6 +277,26 @@ func listenControl(p paths, mode string, ready <-chan struct{}, stop func()) (fu
 	}, nil
 }
 
+// serveHUD donne l'état des lignes d'un compte à l'affichage de pêche.
+func serveHUD(w http.ResponseWriter, r *http.Request, game *gamehost.Runtime) {
+	if game == nil {
+		http.Error(w, "démarrage", http.StatusServiceUnavailable)
+		return
+	}
+	accounts, err := game.DB.ListAccounts(r.Context())
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	rods := []gameserver.HUDRod{}
+	for _, a := range accounts {
+		if strings.EqualFold(a.Username, r.FormValue("compte")) {
+			rods = append(rods, game.Server.HUD(r.Context(), a.Userid)...)
+		}
+	}
+	json.NewEncoder(w).Encode(rods)
+}
+
 // --- Commandes ---
 
 func start(p paths) error {
@@ -290,6 +315,9 @@ func start(p paths) error {
 		return describe(p, cfg, i)
 	}
 	if err := checkPorts(cfg); err != nil {
+		return err
+	}
+	if err := catchUp(p); err != nil {
 		return err
 	}
 	exe, err := os.Executable()

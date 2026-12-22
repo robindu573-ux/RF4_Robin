@@ -208,6 +208,9 @@ type FishState struct {
 	biteOffFishGUID string
 	// biteOffDropAccum 是距上次掷骰累计的体力降幅，不是单帧降幅。
 	biteOffDropAccum float64
+
+	// Dernière mesure du combat envoyée par le jeu, pour l'affichage (hud.go).
+	fight fightReading
 }
 
 // effectiveBaitDepthCMLocked 返回当前有效饵深。手杆从落水开始按固定
