@@ -1,0 +1,6 @@
+/*.cmd text eol=crlf
+/outils/*.ps1 text eol=crlf
+/*.sh text eol=lf
+# Copies de référence et code d'origine : octet pour octet
+/backups/original/** -text
+/serveur/** -text

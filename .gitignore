@@ -1,0 +1,4 @@
+# Propre à chaque machine : base des joueurs, mots de passe, certificats, journaux
+/local/
+/backups/joueurs/
+/backups/avant-restauration/
